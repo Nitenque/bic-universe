@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Database study sheet — BIC Universe (EN)</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; line-height: 1.6; }
+  h1 { color: #c74f27; border-bottom: 3px solid #c74f27; padding-bottom: 8px; }
+  h2 { color: #c74f27; margin-top: 34px; border-left: 4px solid #c74f27; padding-left: 12px; }
+  h3 { color: #8c2d10; margin-top: 22px; }
+  code { background: #ffebe0; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; color: #8c2d10; }
+  pre { background: #1a1230; color: #ffd6b9; padding: 14px; border-radius: 6px; overflow-x: auto; font-size: 0.88em; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; }
+  th, td { border: 1px solid #ebd1c0; padding: 8px 12px; text-align: left; }
+  th { background: #ffebe0; color: #8c2d10; }
+  .box { background: #ffebe0; border-left: 4px solid #c74f27; padding: 12px 16px; margin: 14px 0; border-radius: 4px; }
+  .pill { display: inline-block; background: #c74f27; color: white; padding: 2px 10px; border-radius: 12px; font-size: 0.85em; margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Database study sheet — BIC Universe</h1>
+<p><strong>Project:</strong> BIC Universe — Pen shop with boosters.<br>
+<strong>Role:</strong> Database (Marine) — MySQL schema.<br>
+<strong>Stack:</strong> <span class="pill">MySQL</span> <span class="pill">utf8mb4</span> <span class="pill">InnoDB (default)</span></p>
+
+<h2>1. Overview</h2>
+<div class="box">
+The <strong>bic_universe</strong> database contains <strong>18 tables</strong> in MySQL with relationships, CHECK constraints and indexes. It handles users, the catalog, boosters with drop probabilities, orders, collections, events and the peer-to-peer marketplace. The Node.js API connects to it with SQL.
+</div>
+
+<h3>Tables organized by business domain</h3>
+<table>
+<tr><th>Domain</th><th>Tables</th></tr>
+<tr><td>Users</td><td><code>users</code>, <code>subscriptions</code></td></tr>
+<tr><td>Catalog</td><td><code>rarities</code>, <code>pens</code>, <code>boosters</code>, <code>booster_drop_rates</code></td></tr>
+<tr><td>Orders</td><td><code>orders</code>, <code>order_pens</code>, <code>order_boosters</code></td></tr>
+<tr><td>Collection & openings</td><td><code>collection</code>, <code>user_boosters</code>, <code>booster_openings</code></td></tr>
+<tr><td>Events</td><td><code>events</code>, <code>event_reward_items</code>, <code>event_bids</code>, <code>event_purchases</code></td></tr>
+<tr><td>Marketplace</td><td><code>listings</code>, <code>market_sales</code></td></tr>
+</table>
+
+<h2>2. SQL concepts to master</h2>
+
+<h3>Data types used in the schema</h3>
+<table>
+<tr><th>Type</th><th>Usage</th><th>Project example</th></tr>
+<tr><td><code>INT AUTO_INCREMENT</code></td><td>Auto-generated numeric ID</td><td>Primary keys (id_user, id_pen...)</td></tr>
+<tr><td><code>VARCHAR(n)</code></td><td>Variable-length string</td><td>email (255), first_name (80)</td></tr>
+<tr><td><code>TEXT</code></td><td>Long text</td><td>pen and booster descriptions</td></tr>
+<tr><td><code>DECIMAL(p,s)</code></td><td>Exact decimal number (prices)</td><td><code>price DECIMAL(8,2)</code> → up to 999999.99</td></tr>
+<tr><td><code>BOOLEAN</code></td><td>True / false (0 or 1 in MySQL)</td><td><code>is_standard BOOLEAN</code></td></tr>
+<tr><td><code>DATETIME</code></td><td>Date and time</td><td><code>created_at DATETIME</code></td></tr>
+<tr><td><code>ENUM</code></td><td>Fixed allowed values only</td><td><code>role ENUM('client','admin')</code></td></tr>
+<tr><td><code>CHAR(7)</code></td><td>Fixed-length string</td><td>hex color <code>#RRGGBB</code></td></tr>
+</table>
+
+<h3>Constraints (very important to explain!)</h3>
+<ul>
+  <li><strong>PRIMARY KEY</strong>: uniquely identifies a row (<code>id_user</code>)</li>
+  <li><strong>FOREIGN KEY</strong>: links a column to another table's PK (<code>id_user</code> in <code>orders</code> references <code>users(id_user)</code>)</li>
+  <li><strong>UNIQUE</strong>: prevents duplicates (<code>email UNIQUE</code>)</li>
+  <li><strong>NOT NULL</strong>: value is required</li>
+  <li><strong>DEFAULT</strong>: default value if nothing is provided (<code>balance DEFAULT 50.00</code>)</li>
+  <li><strong>CHECK</strong>: business constraint (<code>CHECK (balance &gt;= 0)</code> → balance can never go negative)</li>
+  <li><strong>ON DELETE CASCADE</strong>: if we delete the parent, the children are deleted too</li>
+</ul>
+
+<h2>3. Key tables in detail</h2>
+
+<h3>Table <code>users</code> — account management</h3>
+<pre>CREATE TABLE users (
+  id_user          INT AUTO_INCREMENT PRIMARY KEY,
+  email            VARCHAR(255) NOT NULL UNIQUE,
+  password_hash    VARCHAR(255) NOT NULL,       -- bcrypt hash, NEVER plain text
+  first_name       VARCHAR(80),
+  last_name        VARCHAR(80),
+  role             ENUM('client','admin') NOT NULL DEFAULT 'client',
+  balance          DECIMAL(10,2) NOT NULL DEFAULT 50.00 CHECK (balance &gt;= 0),
+  cashback_balance DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (cashback_balance &gt;= 0),
+  created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);</pre>
+
+<div class="box">
+<strong>To remember:</strong>
+<ul>
+<li>The password is <strong>NEVER</strong> stored in plain text → we use a <strong>bcrypt</strong> hash (seen in class)</li>
+<li>The <code>role</code> is an ENUM → only 2 possible values (client or admin)</li>
+<li>The <code>balance</code> (simulated wallet) starts at €50 and can never go negative</li>
+<li>Email is <code>UNIQUE</code> → impossible to create 2 accounts with the same email</li>
+</ul>
+</div>
+
+<h3>Booster system (3 linked tables)</h3>
+<p>A booster contains a random pen among several rarities. Each rarity has a different probability.</p>
+<pre>pens → id_rarity → rarities
+boosters → booster_drop_rates (id_booster, id_rarity, probability)</pre>
+
+<p>Example of data:</p>
+<pre>-- Starter Pack: 70% Common, 25% Rare, 4.5% Epic, 0.5% Legendary
+(1, 1, 0.7000), (1, 2, 0.2500), (1, 3, 0.0450), (1, 4, 0.0050)</pre>
+
+<p>The sum of probabilities for a booster must equal 1 (100%). That's why we have the constraint <code>probability &gt; 0 AND probability &lt;= 1</code>.</p>
+
+<h3>Order system (3 tables)</h3>
+<p>An order can contain several pens and/or boosters → we use 2 join tables:</p>
+<pre>orders ← order_pens (id_order, id_pen, quantity, unit_price)
+       ← order_boosters (id_order, id_booster, quantity, unit_price)</pre>
+<p>The <strong>unit price is frozen</strong> at purchase time (<code>unit_price</code>) so that if we change the price later, old orders keep the correct price. It's a good business practice.</p>
+
+<h3>Events (sale / auction / raffle)</h3>
+<p>Admins can create 3 types of events:</p>
+<ul>
+  <li><strong>sale</strong> → special sale at a fixed price</li>
+  <li><strong>auction</strong> → highest bidder wins</li>
+  <li><strong>raffle</strong> → random draw among those who paid for a ticket</li>
+</ul>
+<p>Each event has <strong>rewards</strong> (pens or boosters) defined in <code>event_reward_items</code>.</p>
+
+<h3>Peer-to-peer marketplace</h3>
+<p>Users can resell their pens to each other.</p>
+<ul>
+  <li><code>listings</code> → pens put up for sale by users</li>
+  <li><code>market_sales</code> → history of completed sales (with a site commission)</li>
+</ul>
+
+<h2>4. Relationships (foreign keys)</h2>
+
+<pre>users(id_user)
+  ├─→ subscriptions(id_user)         [premium subscription]
+  ├─→ orders(id_user)                [orders]
+  ├─→ collection(id_user)            [owned pens]
+  ├─→ user_boosters(id_user)         [boosters not yet opened]
+  ├─→ booster_openings(id_user)      [opening history]
+  ├─→ event_bids(id_user)            [auction bids]
+  ├─→ listings(id_seller)            [seller on the marketplace]
+  └─→ market_sales(id_buyer)         [buyer on the marketplace]
+
+pens(id_pen)
+  ├─→ collection(id_pen)
+  ├─→ order_pens(id_pen)
+  ├─→ booster_openings(id_pen)
+  ├─→ listings(id_pen)
+  └─→ market_sales(id_pen)</pre>
+
+<h2>5. Indexes</h2>
+<p><strong>Indexes</strong> were added to speed up frequent queries:</p>
+<pre>INDEX idx_events_active (status, start_date, end_date)
+INDEX idx_listings_active (status, id_pen)
+INDEX idx_sales_pen (id_pen, sold_at)</pre>
+<p>An index is like a "table of contents" that lets MySQL find rows faster without scanning the whole table.</p>
+
+<h2>6. Security</h2>
+
+<h3>Password hashing (bcrypt)</h3>
+<div class="box">
+<strong>Golden rule:</strong> we <strong>NEVER</strong> store a plain-text password in the database. We store a <strong>bcrypt hash</strong>.<br><br>
+Bcrypt is a slow-by-design hashing function that:
+<ul>
+<li>Turns the password into a 60-character string (<code>$2b$12$...</code>)</li>
+<li>Adds a random <strong>salt</strong> (prevents rainbow table attacks)</li>
+<li>Is <strong>one-way</strong> → you cannot recover the original password from the hash</li>
+<li>To verify, we compare: <code>bcrypt.compare(input_password, stored_hash)</code></li>
+</ul>
+</div>
+
+<h2>7. What to say during the oral presentation</h2>
+
+<div class="box">
+<h3>Intro sentence</h3>
+<p>"The database is a relational MySQL database containing 18 tables organized in 6 business domains: users, catalog, orders, collections, events, and marketplace. All relationships are handled by foreign keys with cascade delete, business rules by CHECK constraints, and password security by bcrypt hashing stored in the password_hash column."</p>
+</div>
+
+<h3>If the teacher asks...</h3>
+<ul>
+  <li><strong>"Why MySQL and not NoSQL?"</strong> → Our data is highly relational (users → orders → pens…), we need referential integrity (FK), transactions, and SQL is a standard. NoSQL would be useful for unstructured data, not here.</li>
+  <li><strong>"How do you handle passwords?"</strong> → We store a bcrypt hash, never the plain password. When logging in, we compare the stored hash with the hash of the entered password.</li>
+  <li><strong>"What is a foreign key?"</strong> → A column that points to the primary key of another table. It guarantees we can't create an order for a user that doesn't exist.</li>
+  <li><strong>"What is CASCADE?"</strong> → If we delete a user, all their dependent rows (collection, orders) are deleted automatically. This avoids orphan rows.</li>
+  <li><strong>"Why store <code>unit_price</code> in <code>order_pens</code> if it's already in <code>pens</code>?"</strong> → To freeze the price at order time. If the price changes later, the history stays consistent.</li>
+  <li><strong>"How are booster probabilities handled?"</strong> → In the <code>booster_drop_rates</code> table. Each booster has several rows (one per rarity) with a probability between 0 and 1. The sum must equal 1.</li>
+</ul>
+
+<h2>8. SQL vocabulary to master</h2>
+<table>
+<tr><th>Term</th><th>Definition</th></tr>
+<tr><td>RDBMS</td><td>Relational Database Management System (MySQL, PostgreSQL…)</td></tr>
+<tr><td>Schema</td><td>Structure of the tables</td></tr>
+<tr><td>Primary key (PK)</td><td>Unique identifier of a row</td></tr>
+<tr><td>Foreign key (FK)</td><td>Reference to the PK of another table</td></tr>
+<tr><td>Join (JOIN)</td><td>Combine rows from several related tables</td></tr>
+<tr><td>Transaction</td><td>Group of operations executed as one unit (COMMIT or ROLLBACK)</td></tr>
+<tr><td>Index</td><td>Structure that speeds up queries</td></tr>
+<tr><td>Normalization</td><td>Avoid data redundancy by splitting info into several tables</td></tr>
+<tr><td>Constraint</td><td>Business rule enforced by the database (CHECK, UNIQUE, NOT NULL…)</td></tr>
+<tr><td>CRUD</td><td>Create, Read, Update, Delete — the 4 basic operations</td></tr>
+<tr><td>Prepared statement</td><td>SQL query with <code>?</code> placeholders that protects against SQL injection</td></tr>
+<tr><td>SQL injection</td><td>Attack where the user injects malicious SQL into a form field. Prepared statements prevent it.</td></tr>
+</table>
+
+</body>
+</html>

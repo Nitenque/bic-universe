@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Fiche support — 3 diapos Frontend</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; max-width: 920px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; line-height: 1.7; }
+  h1 { color: #5E3FD1; border-bottom: 3px solid #5E3FD1; padding-bottom: 8px; }
+  h2 { background: #5E3FD1; color: white; padding: 12px 20px; border-radius: 6px; margin-top: 40px; }
+  h3 { color: #3b2a8c; margin-top: 24px; border-left: 4px solid #5E3FD1; padding-left: 12px; }
+  h4 { color: #4a3a9c; margin-top: 18px; }
+  code { background: #f0ebfa; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; color: #3b2a8c; }
+  pre { background: #1a1230; color: #e4d9ff; padding: 14px; border-radius: 6px; overflow-x: auto; font-size: 0.88em; }
+  .say { background: #fff8dc; border-left: 5px solid #d4a017; padding: 14px 18px; margin: 16px 0; border-radius: 4px; }
+  .say h4 { margin-top: 0; color: #8c6a0a; }
+  .box { background: #efe9f8; border-left: 4px solid #5E3FD1; padding: 12px 16px; margin: 14px 0; border-radius: 4px; }
+  .flow { background: #fafaff; border: 2px solid #5E3FD1; padding: 14px; margin: 14px 0; border-radius: 6px; }
+  .flow-step { display: flex; align-items: center; margin: 6px 0; }
+  .flow-num { background: #5E3FD1; color: white; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; font-weight: bold; }
+  .example { background: linear-gradient(135deg, #fff5e6 0%, #ffebcc 100%); border-left: 5px solid #c74f27; padding: 16px 20px; margin: 20px 0; border-radius: 6px; }
+  .example h4 { color: #8c2d10; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; }
+  th, td { border: 1px solid #d0c5ed; padding: 8px 12px; text-align: left; }
+  th { background: #efe9f8; color: #3b2a8c; }
+</style>
+</head>
+<body>
+
+<h1>Fiche support — 3 diapos Frontend</h1>
+<p>Cette fiche est <strong>ton support personnel</strong> pour expliquer tes 3 diapos. Chaque section = une diapo. Les cadres jaunes contiennent les <strong>phrases prêtes à dire</strong>.</p>
+
+<h2>🎬 Diapo 1 — À quoi sert le frontend ?</h2>
+
+<h3>Ce qu'il faut comprendre</h3>
+
+<p>Un site web moderne est découpé en <strong>3 grandes parties</strong> :</p>
+
+<div class="flow">
+  <div class="flow-step"><span class="flow-num">1</span> <strong>Frontend</strong> : ce que l'utilisateur voit et manipule dans son navigateur (notre partie)</div>
+  <div class="flow-step"><span class="flow-num">2</span> <strong>Backend</strong> : le serveur qui traite les demandes et applique la logique métier</div>
+  <div class="flow-step"><span class="flow-num">3</span> <strong>Database</strong> : la base de données qui stocke toutes les infos (utilisateurs, stylos, commandes…)</div>
+</div>
+
+<h3>Le rôle précis du frontend dans notre projet</h3>
+
+<table>
+<tr><th>Mission</th><th>Concrètement</th></tr>
+<tr><td><strong>Afficher les pages</strong></td><td>Home, Login, Collection, Marketplace, Admin — construites avec Vue</td></tr>
+<tr><td><strong>Afficher les stylos en 3D</strong></td><td>Avec le composant <code>&lt;model-viewer&gt;</code> qui charge des fichiers .glb</td></tr>
+<tr><td><strong>Récolter les clics</strong></td><td>Click sur "Acheter", "Se connecter", "Ouvrir booster"…</td></tr>
+<tr><td><strong>Parler au backend</strong></td><td>Envoyer les actions de l'utilisateur à l'API via fetch</td></tr>
+<tr><td><strong>Afficher les réponses</strong></td><td>Afficher les stylos reçus, le solde mis à jour, les messages d'erreur…</td></tr>
+<tr><td><strong>Gérer l'état local</strong></td><td>Le panier est stocké côté frontend (dans le navigateur)</td></tr>
+</table>
+
+<h3>Les technologies qu'on utilise</h3>
+
+<ul>
+  <li><strong>Vue 3</strong> — le framework principal (construit l'interface réactive)</li>
+  <li><strong>Vite</strong> — le serveur de développement (transforme le code et sert les fichiers)</li>
+  <li><strong>Vue Router</strong> — gère les URL et la navigation entre les pages</li>
+  <li><strong>Pinia</strong> — stocke l'état global (user connecté, panier, catalogue)</li>
+  <li><strong>model-viewer</strong> — affiche les stylos en 3D</li>
+</ul>
+
+<div class="say">
+<h4>💬 Phrase à dire :</h4>
+<p><strong>En français :</strong> "Le frontend c'est tout ce que l'utilisateur voit et manipule dans son navigateur. Notre site est divisé en trois parties : le frontend que j'ai développé, le backend en Node.js qui traite les demandes, et la base de données MySQL de Marine. Le frontend a pour rôle d'afficher les pages, de récolter les clics de l'utilisateur, d'envoyer ses actions au backend via des appels API, et d'afficher les réponses. Je l'ai construit avec Vue 3 et Vite, avec Vue Router pour la navigation, Pinia pour l'état global, et model-viewer pour afficher les stylos en 3D."</p>
+<p><strong>En anglais :</strong> "The frontend is everything the user sees and interacts with in their browser. Our website is split into three parts: the frontend that I developed, the Node.js backend that handles requests, and Marine's MySQL database. The frontend's role is to display pages, collect user clicks, send actions to the backend through API calls, and show the responses. I built it with Vue 3 and Vite, using Vue Router for navigation, Pinia for global state, and model-viewer to display 3D pens."</p>
+</div>
+
+<h2>🔌 Diapo 2 — Comment ça marche : effectuer des appels API</h2>
+
+<h3>C'est quoi une API ?</h3>
+
+<div class="box">
+<strong>API = Application Programming Interface.</strong><br>
+C'est un <strong>contrat entre le frontend et le backend</strong>. Le backend expose des "routes" (URL) auxquelles le frontend peut envoyer des requêtes HTTP. Chaque route attend un certain type de données et renvoie une réponse au format <strong>JSON</strong>.
+</div>
+
+<h3>Le principe d'un appel API</h3>
+
+<p>Un appel API = <strong>poser une question au backend et attendre sa réponse</strong>.</p>
+
+<div class="flow">
+  <div class="flow-step"><span class="flow-num">1</span> L'utilisateur fait une action (clic, soumission de formulaire…)</div>
+  <div class="flow-step"><span class="flow-num">2</span> Le frontend crée une <strong>requête HTTP</strong> (méthode + URL + données)</div>
+  <div class="flow-step"><span class="flow-num">3</span> La requête voyage sur le réseau jusqu'au backend</div>
+  <div class="flow-step"><span class="flow-num">4</span> Le backend traite la requête (vérifie, interroge la base, fait des calculs)</div>
+  <div class="flow-step"><span class="flow-num">5</span> Le backend renvoie une <strong>réponse JSON</strong></div>
+  <div class="flow-step"><span class="flow-num">6</span> Le frontend reçoit la réponse et met à jour l'affichage</div>
+</div>
+
+<h3>Les méthodes HTTP qu'on utilise</h3>
+
+<table>
+<tr><th>Méthode</th><th>Usage</th><th>Exemple chez nous</th></tr>
+<tr><td><strong>GET</strong></td><td>Lire des données (lecture seule)</td><td><code>GET /api/pens</code> → liste des stylos</td></tr>
+<tr><td><strong>POST</strong></td><td>Créer / envoyer des données</td><td><code>POST /api/auth/login</code> → se connecter</td></tr>
+<tr><td><strong>PUT</strong></td><td>Modifier une donnée existante</td><td><code>PUT /api/users/me</code> → mettre à jour son profil</td></tr>
+<tr><td><strong>DELETE</strong></td><td>Supprimer une donnée</td><td><code>DELETE /api/listings/42</code> → retirer un stylo du marketplace</td></tr>
+</table>
+
+<h3>Comment on fait un appel API chez nous (concrètement)</h3>
+
+<p>On a créé un <strong>wrapper générique</strong> (fichier <code>api.js</code>) qui s'occupe des détails techniques (cookies, headers, erreurs) :</p>
+
+<pre>// src/api.js
+export async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    credentials: 'include',   // ← envoie le cookie de session
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}</pre>
+
+<p>Du coup, pour faire un appel, il suffit d'écrire une ligne :</p>
+
+<pre>// n'importe où dans l'app
+const pens = await api('/pens');            // GET
+const user = await api('/auth/login', { method: 'POST', body: { email, password } });</pre>
+
+<h3>Points clés à bien comprendre</h3>
+
+<ul>
+  <li><strong><code>fetch()</code></strong> = fonction native du navigateur pour faire des requêtes HTTP</li>
+  <li><strong><code>async / await</code></strong> = on attend la réponse sans bloquer le reste de l'app (asynchrone)</li>
+  <li><strong><code>credentials: 'include'</code></strong> = envoie automatiquement le <strong>cookie de session</strong> → c'est comme ça que le backend sait qui on est</li>
+  <li><strong>JSON</strong> = format texte universel pour échanger des données (objets, listes…)</li>
+  <li><strong>Vite proxy</strong> = en développement, Vite redirige <code>/api/*</code> du port 5173 vers le Node sur le port 3000 (évite les problèmes de CORS)</li>
+</ul>
+
+<div class="say">
+<h4>💬 Phrase à dire :</h4>
+<p><strong>En français :</strong> "Pour communiquer avec le backend, on fait des appels API. Une API, c'est un contrat qui expose des routes auxquelles on peut envoyer des requêtes HTTP. On utilise principalement <strong>GET</strong> pour lire et <strong>POST</strong> pour créer. Concrètement, on utilise la fonction native <code>fetch</code> du navigateur avec <code>async/await</code>. J'ai créé un wrapper générique dans api.js qui s'occupe des détails comme l'envoi du cookie de session avec <code>credentials:'include'</code>. Les données transitent au format JSON. En dev, on utilise le proxy de Vite pour rediriger <code>/api</code> vers le serveur Node sans avoir de problème de CORS."</p>
+<p><strong>En anglais :</strong> "To communicate with the backend, we make API calls. An API is a contract that exposes routes to which we can send HTTP requests. We mainly use <strong>GET</strong> to read and <strong>POST</strong> to create. In practice, we use the browser's native <code>fetch</code> function with <code>async/await</code>. I created a generic wrapper in api.js that handles the details, like sending the session cookie with <code>credentials:'include'</code>. Data travels in JSON format. During development, we use Vite's proxy to redirect <code>/api</code> to the Node server, so we avoid CORS issues."</p>
+</div>
+
+<h2>🎯 Diapo 3 — Deux exemples concrets : "quand j'appuie ici, ça envoie ça"</h2>
+
+<div class="example">
+<h4>🟢 Exemple 1 — Se connecter (Login)</h4>
+
+<p><strong>Visuel de la diapo :</strong> screenshot de la page de connexion avec email + mot de passe.</p>
+
+<h4>🖱️ Ce que l'utilisateur fait</h4>
+<p>Il tape son email, son mot de passe, et clique sur <strong>"Log in"</strong>.</p>
+
+<h4>📤 Ce qui part du frontend (requête)</h4>
+<pre>POST /api/auth/login
+Content-Type: application/json
+
+{
+  "email": "quentin@mail.com",
+  "password": "secret123"
+}</pre>
+
+<h4>⚙️ Ce qui se passe côté backend</h4>
+<ol>
+<li>Le backend reçoit la requête</li>
+<li>Il va chercher le user dans MySQL : <code>SELECT ... WHERE email = ?</code></li>
+<li>Il compare le mot de passe avec le hash bcrypt stocké</li>
+<li>Si OK, il crée une <strong>session</strong> et envoie un <strong>cookie</strong> au navigateur</li>
+<li>Il renvoie les infos publiques du user</li>
+</ol>
+
+<h4>📥 Ce qui revient au frontend (réponse)</h4>
+<pre>{
+  "id": 7,
+  "email": "quentin@mail.com",
+  "firstName": "Quentin",
+  "role": "client",
+  "balance": 50.00,
+  "isPremium": false
+}</pre>
+
+<h4>🎨 Ce qui change à l'écran</h4>
+<ul>
+<li>Le store Pinia <code>auth</code> stocke le user</li>
+<li>Vue détecte le changement automatiquement (réactivité)</li>
+<li>Le bouton "Log in" dans la nav devient "Logout"</li>
+<li>Le solde (50€) s'affiche</li>
+<li>La page redirige vers la home</li>
+</ul>
+</div>
+
+<div class="example">
+<h4>🟠 Exemple 2 — Ouvrir un booster</h4>
+
+<p><strong>Visuel de la diapo :</strong> screenshot d'un booster dans l'inventaire, avec un bouton "Open".</p>
+
+<h4>🖱️ Ce que l'utilisateur fait</h4>
+<p>Il clique sur le bouton <strong>"Open"</strong> d'un booster qu'il a acheté.</p>
+
+<h4>📤 Ce qui part du frontend (requête)</h4>
+<pre>POST /api/boosters/2/open
+Cookie: bic.sid=abc123...</pre>
+<p>On n'envoie <strong>pas</strong> le user dans le body — le backend sait qui c'est grâce au cookie de session.</p>
+
+<h4>⚙️ Ce qui se passe côté backend</h4>
+<ol>
+<li>Le backend lit l'ID du booster dans l'URL (2)</li>
+<li>Il vérifie que le user a bien ce booster dans <code>user_boosters</code></li>
+<li>Il décrémente la quantité du booster</li>
+<li>Il va chercher les <strong>drop rates</strong> du booster : 40% Common, 45% Rare, 13% Epic, 2% Legendary</li>
+<li>Il tire une rareté au hasard selon ces probabilités</li>
+<li>Il choisit un stylo aléatoire de cette rareté</li>
+<li>Il l'ajoute à la collection du user</li>
+<li>Il renvoie le stylo obtenu</li>
+</ol>
+
+<h4>📥 Ce qui revient au frontend (réponse)</h4>
+<pre>{
+  "id": 7,
+  "name": "Aurora Holo",
+  "rarity": "Epic",
+  "rarityColor": "#FF4FA0",
+  "model": "pen-aurora-holo.glb"
+}</pre>
+
+<h4>🎨 Ce qui change à l'écran</h4>
+<ul>
+<li>Une animation d'ouverture se lance</li>
+<li>Le stylo 3D apparaît avec son modèle <code>pen-aurora-holo.glb</code></li>
+<li>Le badge de rareté s'affiche en rose (Epic)</li>
+<li>L'inventaire met à jour (−1 booster, +1 stylo dans la collection)</li>
+</ul>
+</div>
+
+<h3>Le code côté Vue (pour les 2 exemples)</h3>
+
+<p><strong>Exemple 1 — Login :</strong></p>
+<pre>// AuthView.vue
+async function handleLogin() {
+  await auth.login(email.value, password.value);
+  router.push('/');
+}
+
+// stores/auth.js
+async login(email, password) {
+  this.user = await api('/auth/login', { method: 'POST', body: { email, password } });
+}</pre>
+
+<p><strong>Exemple 2 — Ouverture booster :</strong></p>
+<pre>// BoosterInventory.vue
+async function openBooster(boosterId) {
+  const pen = await shop.openBooster(boosterId);
+  showAnimation(pen);
+}
+
+// stores/shop.js
+async openBooster(id) {
+  const pen = await api(`/boosters/${id}/open`, { method: 'POST' });
+  await this.loadInventory();   // on recharge l'inventaire
+  return pen;
+}</pre>
+
+<div class="say">
+<h4>💬 Phrase à dire sur l'exemple 1 (Login) :</h4>
+<p><strong>En français :</strong> "Quand l'utilisateur clique sur 'Log in', le frontend envoie une requête POST à <code>/api/auth/login</code> avec l'email et le mot de passe dans le corps de la requête au format JSON. Le backend va chercher le user dans la base MySQL, compare le mot de passe avec le hash bcrypt, crée une session et renvoie un cookie. Le frontend stocke les infos du user dans Pinia, et grâce à la réactivité de Vue, la barre de navigation change automatiquement — le bouton 'Log in' devient 'Logout' et le solde s'affiche."</p>
+<p><strong>En anglais :</strong> "When the user clicks 'Log in', the frontend sends a POST request to <code>/api/auth/login</code> with the email and password in the request body as JSON. The backend fetches the user from the MySQL database, compares the password with the bcrypt hash, creates a session, and sends back a cookie. The frontend stores the user info in Pinia, and thanks to Vue's reactivity, the navigation bar updates automatically — the 'Log in' button becomes 'Logout' and the balance is displayed."</p>
+</div>
+
+<div class="say">
+<h4>💬 Phrase à dire sur l'exemple 2 (Booster) :</h4>
+<p><strong>En français :</strong> "Deuxième exemple : quand l'utilisateur clique sur 'Open' pour ouvrir un booster, on envoie une requête POST à <code>/api/boosters/2/open</code>. Il n'y a pas de body cette fois, parce que le backend sait déjà qui est connecté grâce au cookie de session. Le backend vérifie que le user a bien ce booster, décrémente la quantité, tire une rareté au hasard selon les drop rates, et sélectionne un stylo aléatoire de cette rareté. Il l'ajoute à la collection et renvoie les infos du stylo. Côté frontend, on affiche l'animation et le modèle 3D du stylo gagné."</p>
+<p><strong>En anglais :</strong> "Second example: when the user clicks 'Open' on a booster, we send a POST request to <code>/api/boosters/2/open</code>. There's no body this time, because the backend already knows who is connected thanks to the session cookie. The backend checks the user owns the booster, decreases the quantity, picks a random rarity based on the drop rates, and selects a random pen of that rarity. It adds it to the collection and sends back the pen info. On the frontend, we display the opening animation and the 3D model of the pen."</p>
+</div>
+
+<h2>📋 Récap final — ce qu'il faut absolument placer</h2>
+
+<div class="box">
+<h3>Les 5 mots-clés à dire sans faute</h3>
+<ol>
+<li><strong>Frontend / Backend / Database</strong> → la séparation en 3 couches</li>
+<li><strong>API</strong> → le contrat entre le front et le back</li>
+<li><strong>fetch + JSON</strong> → comment on envoie et reçoit les données</li>
+<li><strong>Session cookie</strong> → comment le backend reconnaît l'utilisateur</li>
+<li><strong>Réactivité Vue / Pinia</strong> → l'UI se met à jour automatiquement</li>
+</ol>
+</div>
+
+<div class="box">
+<h3>Si la prof pose une question</h3>
+<ul>
+<li><strong>"Pourquoi JSON ?"</strong> → C'est un format texte léger, universel, lisible et facilement manipulable en JavaScript (objet natif).</li>
+<li><strong>"Pourquoi async/await ?"</strong> → Pour ne pas bloquer le navigateur pendant qu'on attend la réponse du serveur. L'utilisateur peut continuer à interagir avec le reste de l'app.</li>
+<li><strong>"C'est quoi un cookie de session ?"</strong> → Un petit identifiant que le serveur envoie après le login. Le navigateur le renvoie automatiquement à chaque requête, et le serveur sait ainsi qui on est.</li>
+<li><strong>"Qu'est-ce qui se passe si le serveur est down ?"</strong> → fetch renvoie une erreur réseau, notre wrapper api() la catche, et on affiche un message à l'utilisateur ("Unable to load…").</li>
+<li><strong>"C'est quoi CORS ?"</strong> → Une règle de sécurité des navigateurs qui empêche un site d'appeler une API sur un autre domaine. Le proxy Vite évite ce problème en dev.</li>
+</ul>
+</div>
+
+</body>
+</html>

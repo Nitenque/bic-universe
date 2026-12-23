@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Fiche Database — BIC Universe (FR)</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; line-height: 1.6; }
+  h1 { color: #c74f27; border-bottom: 3px solid #c74f27; padding-bottom: 8px; }
+  h2 { color: #c74f27; margin-top: 34px; border-left: 4px solid #c74f27; padding-left: 12px; }
+  h3 { color: #8c2d10; margin-top: 22px; }
+  code { background: #ffebe0; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; color: #8c2d10; }
+  pre { background: #1a1230; color: #ffd6b9; padding: 14px; border-radius: 6px; overflow-x: auto; font-size: 0.88em; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; }
+  th, td { border: 1px solid #ebd1c0; padding: 8px 12px; text-align: left; }
+  th { background: #ffebe0; color: #8c2d10; }
+  .box { background: #ffebe0; border-left: 4px solid #c74f27; padding: 12px 16px; margin: 14px 0; border-radius: 4px; }
+  .pill { display: inline-block; background: #c74f27; color: white; padding: 2px 10px; border-radius: 12px; font-size: 0.85em; margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Fiche Database — BIC Universe</h1>
+<p><strong>Projet :</strong> BIC Universe — Boutique de stylos avec boosters.<br>
+<strong>Rôle :</strong> Database (Marine) — schéma MySQL.<br>
+<strong>Stack :</strong> <span class="pill">MySQL</span> <span class="pill">utf8mb4</span> <span class="pill">InnoDB (défaut)</span></p>
+
+<h2>1. Vue d'ensemble</h2>
+<div class="box">
+La base de données <strong>bic_universe</strong> contient <strong>18 tables</strong> en MySQL avec relations, contraintes CHECK et index. Elle gère les utilisateurs, le catalogue, les boosters avec probabilités de drop, les commandes, les collections, les événements et la marketplace peer-to-peer. L'API Node.js s'y connecte en SQL.
+</div>
+
+<h3>Organisation des tables (par domaine métier)</h3>
+<table>
+<tr><th>Domaine</th><th>Tables</th></tr>
+<tr><td>Utilisateurs</td><td><code>users</code>, <code>subscriptions</code></td></tr>
+<tr><td>Catalogue</td><td><code>rarities</code>, <code>pens</code>, <code>boosters</code>, <code>booster_drop_rates</code></td></tr>
+<tr><td>Commandes</td><td><code>orders</code>, <code>order_pens</code>, <code>order_boosters</code></td></tr>
+<tr><td>Collection & ouvertures</td><td><code>collection</code>, <code>user_boosters</code>, <code>booster_openings</code></td></tr>
+<tr><td>Événements</td><td><code>events</code>, <code>event_reward_items</code>, <code>event_bids</code>, <code>event_purchases</code></td></tr>
+<tr><td>Marketplace</td><td><code>listings</code>, <code>market_sales</code></td></tr>
+</table>
+
+<h2>2. Concepts SQL à maîtriser</h2>
+
+<h3>Les types utilisés dans le schéma</h3>
+<table>
+<tr><th>Type</th><th>Usage</th><th>Exemple dans le projet</th></tr>
+<tr><td><code>INT AUTO_INCREMENT</code></td><td>ID numérique auto-généré</td><td>Clés primaires (id_user, id_pen…)</td></tr>
+<tr><td><code>VARCHAR(n)</code></td><td>Chaîne de longueur variable</td><td>email (255), first_name (80)</td></tr>
+<tr><td><code>TEXT</code></td><td>Texte long</td><td>description des stylos et boosters</td></tr>
+<tr><td><code>DECIMAL(p,s)</code></td><td>Nombre décimal précis (prix)</td><td><code>price DECIMAL(8,2)</code> → 999999.99 max</td></tr>
+<tr><td><code>BOOLEAN</code></td><td>Vrai / faux (0 ou 1 en MySQL)</td><td><code>is_standard BOOLEAN</code></td></tr>
+<tr><td><code>DATETIME</code></td><td>Date + heure</td><td><code>created_at DATETIME</code></td></tr>
+<tr><td><code>ENUM</code></td><td>Valeurs fixes autorisées</td><td><code>role ENUM('client','admin')</code></td></tr>
+<tr><td><code>CHAR(7)</code></td><td>Chaîne de taille fixe</td><td>couleur hexa <code>#RRGGBB</code></td></tr>
+</table>
+
+<h3>Les contraintes (très important à expliquer !)</h3>
+<ul>
+  <li><strong>PRIMARY KEY</strong> : identifie une ligne de manière unique (<code>id_user</code>)</li>
+  <li><strong>FOREIGN KEY</strong> : lie une colonne à la PK d'une autre table (<code>id_user</code> dans <code>orders</code> référence <code>users(id_user)</code>)</li>
+  <li><strong>UNIQUE</strong> : empêche les doublons (<code>email UNIQUE</code>)</li>
+  <li><strong>NOT NULL</strong> : la valeur est obligatoire</li>
+  <li><strong>DEFAULT</strong> : valeur par défaut si rien n'est fourni (<code>balance DEFAULT 50.00</code>)</li>
+  <li><strong>CHECK</strong> : contrainte métier (<code>CHECK (balance &gt;= 0)</code> → le solde ne peut jamais être négatif)</li>
+  <li><strong>ON DELETE CASCADE</strong> : si on supprime le parent, les enfants sont supprimés aussi</li>
+</ul>
+
+<h2>3. Les tables clés en détail</h2>
+
+<h3>Table <code>users</code> — gestion des comptes</h3>
+<pre>CREATE TABLE users (
+  id_user          INT AUTO_INCREMENT PRIMARY KEY,
+  email            VARCHAR(255) NOT NULL UNIQUE,
+  password_hash    VARCHAR(255) NOT NULL,       -- hash bcrypt, JAMAIS le mdp en clair
+  first_name       VARCHAR(80),
+  last_name        VARCHAR(80),
+  role             ENUM('client','admin') NOT NULL DEFAULT 'client',
+  balance          DECIMAL(10,2) NOT NULL DEFAULT 50.00 CHECK (balance &gt;= 0),
+  cashback_balance DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (cashback_balance &gt;= 0),
+  created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);</pre>
+
+<div class="box">
+<strong>À retenir :</strong>
+<ul>
+<li>Le mot de passe n'est <strong>jamais stocké en clair</strong> → on utilise un hash <strong>bcrypt</strong> (vu en cours)</li>
+<li>Le <code>role</code> est un ENUM → seules 2 valeurs possibles (client ou admin)</li>
+<li>Le <code>balance</code> (porte-monnaie simulé) démarre à 50€ et ne peut jamais être négatif</li>
+<li>Email est <code>UNIQUE</code> → impossible de créer 2 comptes avec le même mail</li>
+</ul>
+</div>
+
+<h3>Système de boosters (3 tables liées)</h3>
+<p>Un booster contient un stylo aléatoire parmi plusieurs raretés. Chaque rareté a une probabilité différente.</p>
+<pre>pens → id_rarity → rarities
+boosters → booster_drop_rates (id_booster, id_rarity, probability)</pre>
+
+<p>Exemple de données :</p>
+<pre>-- Starter Pack : 70% Common, 25% Rare, 4.5% Epic, 0.5% Legendary
+(1, 1, 0.7000), (1, 2, 0.2500), (1, 3, 0.0450), (1, 4, 0.0050)</pre>
+
+<p>La somme des probabilités d'un booster doit faire 1 (100%). C'est pour ça qu'on a une contrainte <code>probability &gt; 0 AND probability &lt;= 1</code>.</p>
+
+<h3>Système de commandes (3 tables)</h3>
+<p>Une commande peut contenir plusieurs stylos et/ou boosters → on utilise 2 tables de jointure :</p>
+<pre>orders ← order_pens (id_order, id_pen, quantity, unit_price)
+       ← order_boosters (id_order, id_booster, quantity, unit_price)</pre>
+<p>Le <strong>prix unitaire est figé</strong> au moment de l'achat (<code>unit_price</code>) pour que si on change le prix après coup, les anciennes commandes gardent le bon prix. C'est une bonne pratique métier.</p>
+
+<h3>Événements (sale / auction / raffle)</h3>
+<p>Les admins peuvent créer 3 types d'événements :</p>
+<ul>
+  <li><strong>sale</strong> → vente spéciale à prix fixe</li>
+  <li><strong>auction</strong> → enchères (le plus offrant gagne)</li>
+  <li><strong>raffle</strong> → tirage au sort parmi ceux qui ont payé un ticket</li>
+</ul>
+<p>Chaque événement a des <strong>récompenses</strong> (stylos ou boosters) définies dans <code>event_reward_items</code>.</p>
+
+<h3>Marketplace peer-to-peer</h3>
+<p>Les utilisateurs peuvent revendre leurs stylos entre eux.</p>
+<ul>
+  <li><code>listings</code> → les stylos mis en vente par les utilisateurs</li>
+  <li><code>market_sales</code> → l'historique des ventes réalisées (avec commission du site)</li>
+</ul>
+
+<h2>4. Relations (clés étrangères)</h2>
+
+<pre>users(id_user)
+  ├─→ subscriptions(id_user)         [abonnement premium]
+  ├─→ orders(id_user)                [commandes]
+  ├─→ collection(id_user)            [stylos possédés]
+  ├─→ user_boosters(id_user)         [boosters pas encore ouverts]
+  ├─→ booster_openings(id_user)      [historique des ouvertures]
+  ├─→ event_bids(id_user)            [mises en enchères]
+  ├─→ listings(id_seller)            [vendeur sur le marketplace]
+  └─→ market_sales(id_buyer)         [acheteur sur le marketplace]
+
+pens(id_pen)
+  ├─→ collection(id_pen)
+  ├─→ order_pens(id_pen)
+  ├─→ booster_openings(id_pen)
+  ├─→ listings(id_pen)
+  └─→ market_sales(id_pen)</pre>
+
+<h2>5. Les index</h2>
+<p>Des <strong>index</strong> ont été ajoutés pour accélérer les requêtes fréquentes :</p>
+<pre>INDEX idx_events_active (status, start_date, end_date)
+INDEX idx_listings_active (status, id_pen)
+INDEX idx_sales_pen (id_pen, sold_at)</pre>
+<p>Un index, c'est comme une "table des matières" qui permet à MySQL de retrouver les lignes plus vite sans scanner toute la table.</p>
+
+<h2>6. Sécurité</h2>
+
+<h3>Hachage des mots de passe (bcrypt)</h3>
+<div class="box">
+<strong>Règle d'or :</strong> on ne stocke <strong>JAMAIS</strong> un mot de passe en clair en base. On stocke un <strong>hash bcrypt</strong>.<br><br>
+Bcrypt c'est une fonction de hachage lente (par design) qui :
+<ul>
+<li>Transforme le mdp en une chaîne de 60 caractères (<code>$2b$12$...</code>)</li>
+<li>Ajoute un <strong>salt</strong> aléatoire (empêche les rainbow tables)</li>
+<li>Est <strong>à sens unique</strong> → impossible de récupérer le mdp original depuis le hash</li>
+<li>Pour vérifier, on compare : <code>bcrypt.compare(mdp_saisi, hash_stocké)</code></li>
+</ul>
+</div>
+
+<h2>7. Ce qu'il faut savoir dire à l'oral</h2>
+
+<div class="box">
+<h3>Phrase d'intro type</h3>
+<p>"La base de données est une base relationnelle MySQL contenant 18 tables organisées en 6 domaines métier : utilisateurs, catalogue, commandes, collections, événements et marketplace. Toutes les relations sont gérées par des clés étrangères avec cascade delete, les contraintes métier par des CHECK, et la sécurité des mots de passe par du hachage bcrypt stocké dans la colonne password_hash."</p>
+</div>
+
+<h3>Si la prof demande…</h3>
+<ul>
+  <li><strong>"Pourquoi MySQL et pas NoSQL ?"</strong> → Nos données sont très relationnelles (users → orders → pens…), on a besoin d'intégrité référentielle (FK), de transactions, et le SQL est standard. NoSQL serait utile pour des données non structurées, pas ici.</li>
+  <li><strong>"Comment on gère les mots de passe ?"</strong> → On stocke un hash bcrypt, jamais le mdp en clair. Lors du login, on compare le hash stocké avec celui du mdp saisi.</li>
+  <li><strong>"C'est quoi une clé étrangère ?"</strong> → Une colonne qui pointe vers la clé primaire d'une autre table. Elle garantit qu'on ne peut pas créer une commande pour un utilisateur qui n'existe pas.</li>
+  <li><strong>"C'est quoi CASCADE ?"</strong> → Si on supprime un user, toutes ses lignes dépendantes (sa collection, ses commandes) sont supprimées automatiquement. Évite les lignes orphelines.</li>
+  <li><strong>"Pourquoi stocker <code>unit_price</code> dans <code>order_pens</code> alors qu'il est dans <code>pens</code> ?"</strong> → Pour figer le prix au moment de la commande. Si le prix change après, l'historique reste cohérent.</li>
+  <li><strong>"Comment on gère les probabilités des boosters ?"</strong> → Dans la table <code>booster_drop_rates</code>. Chaque booster a plusieurs lignes (une par rareté) avec une probability entre 0 et 1. La somme doit faire 1.</li>
+</ul>
+
+<h2>8. Vocabulaire SQL à maîtriser</h2>
+<table>
+<tr><th>Terme</th><th>Définition</th></tr>
+<tr><td>SGBDR</td><td>Système de Gestion de Base de Données Relationnelle (MySQL, PostgreSQL…)</td></tr>
+<tr><td>Schéma</td><td>Structure des tables (MCD / MPD)</td></tr>
+<tr><td>Clé primaire (PK)</td><td>Identifiant unique d'une ligne</td></tr>
+<tr><td>Clé étrangère (FK)</td><td>Référence vers la PK d'une autre table</td></tr>
+<tr><td>Jointure (JOIN)</td><td>Combiner des lignes de plusieurs tables liées</td></tr>
+<tr><td>Transaction</td><td>Ensemble d'opérations exécutées comme un tout (COMMIT ou ROLLBACK)</td></tr>
+<tr><td>Index</td><td>Structure pour accélérer les requêtes</td></tr>
+<tr><td>Normalisation</td><td>Éviter la redondance de données en séparant les infos en plusieurs tables</td></tr>
+<tr><td>Contrainte</td><td>Règle métier imposée par la base (CHECK, UNIQUE, NOT NULL…)</td></tr>
+<tr><td>CRUD</td><td>Create, Read, Update, Delete — les 4 opérations de base</td></tr>
+<tr><td>Prepared statement</td><td>Requête SQL avec paramètres <code>?</code> qui protège des injections SQL</td></tr>
+<tr><td>Injection SQL</td><td>Attaque où l'utilisateur injecte du SQL malveillant dans un champ. Les prepared statements l'empêchent.</td></tr>
+</table>
+
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Frontend study sheet — BIC Universe (EN)</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; line-height: 1.6; }
+  h1 { color: #5E3FD1; border-bottom: 3px solid #5E3FD1; padding-bottom: 8px; }
+  h2 { color: #5E3FD1; margin-top: 34px; border-left: 4px solid #5E3FD1; padding-left: 12px; }
+  h3 { color: #3b2a8c; margin-top: 22px; }
+  code { background: #f0ebfa; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; color: #3b2a8c; }
+  pre { background: #1a1230; color: #e4d9ff; padding: 14px; border-radius: 6px; overflow-x: auto; font-size: 0.88em; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; }
+  th, td { border: 1px solid #d0c5ed; padding: 8px 12px; text-align: left; }
+  th { background: #efe9f8; color: #3b2a8c; }
+  .box { background: #efe9f8; border-left: 4px solid #5E3FD1; padding: 12px 16px; margin: 14px 0; border-radius: 4px; }
+  .pill { display: inline-block; background: #5E3FD1; color: white; padding: 2px 10px; border-radius: 12px; font-size: 0.85em; margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Frontend study sheet — BIC Universe</h1>
+<p><strong>Project:</strong> BIC Universe — Online pen shop with a booster system (like collectible cards).<br>
+<strong>Role:</strong> Frontend (Quentin) — Vue 3 SPA.<br>
+<strong>Stack:</strong> <span class="pill">Vue 3</span> <span class="pill">Vite</span> <span class="pill">Vue Router</span> <span class="pill">Pinia</span> <span class="pill">model-viewer (3D)</span></p>
+
+<h2>1. Architecture overview</h2>
+<div class="box">
+The frontend is a <strong>Single Page Application (SPA)</strong> built with Vue 3. It talks to a Node.js / Express API using fetch with session cookies. The rendering happens entirely on the client side (Vite serves the assets, JavaScript does everything in the browser).
+</div>
+
+<h3>Folder structure</h3>
+<pre>frontend/
+├── index.html              → the single HTML page of the SPA
+├── vite.config.js          → build config + proxy /api → :3000
+├── package.json            → dependencies (vue, vue-router, pinia, model-viewer)
+└── src/
+    ├── main.js             → app bootstrap (Vue + Pinia + Router)
+    ├── App.vue             → global layout (Nav, RouterView, Footer, Cart)
+    ├── router.js           → 6 routes defined
+    ├── api.js              → fetch wrapper for API calls
+    ├── pen3d.js            → 3D model settings
+    ├── stores/             → Pinia: auth, cart, shop
+    ├── components/         → reusable components (10)
+    └── views/              → pages (Home, Auth, Collection, Market, Admin)</pre>
+
+<h2>2. Vue.js — what you need to know</h2>
+
+<h3>Vue 3 — the 3 pillars</h3>
+<ul>
+  <li><strong>Reactivity</strong>: when a variable changes, the view updates automatically.</li>
+  <li><strong>Components (SFC)</strong>: each <code>.vue</code> file contains <code>&lt;template&gt;</code>, <code>&lt;script setup&gt;</code>, <code>&lt;style&gt;</code>.</li>
+  <li><strong>Composition API</strong>: we use <code>ref()</code>, <code>computed()</code>, <code>onMounted()</code> inside a <code>&lt;script setup&gt;</code>.</li>
+</ul>
+
+<h3>Directives used in the project</h3>
+<table>
+<tr><th>Directive</th><th>Usage</th></tr>
+<tr><td><code>v-if / v-else</code></td><td>Show/hide based on a condition (e.g. show login button only if not logged in)</td></tr>
+<tr><td><code>v-for</code></td><td>Loop over a list (e.g. render all the pens)</td></tr>
+<tr><td><code>v-model</code></td><td>Two-way data binding (login / register forms)</td></tr>
+<tr><td><code>v-on (@click)</code></td><td>Listen to an event (add to cart, submit...)</td></tr>
+<tr><td><code>v-bind (:prop)</code></td><td>Pass a dynamic value to an HTML attribute or a prop</td></tr>
+</table>
+
+<h3>Single File Component (SFC) — example</h3>
+<pre>&lt;script setup&gt;
+import { ref } from 'vue';
+const count = ref(0);
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;button @click="count++"&gt;Count: {{ count }}&lt;/button&gt;
+&lt;/template&gt;
+
+&lt;style scoped&gt;
+button { background: purple; }
+&lt;/style&gt;</pre>
+
+<h2>3. Vue Router — SPA navigation</h2>
+
+<div class="box">
+<strong>SPA principle:</strong> only one HTML page. When the user clicks a link, the router <strong>swaps the displayed component</strong> without reloading the page. The URL changes thanks to the browser <em>History API</em>.
+</div>
+
+<h3>The 6 routes of the project</h3>
+<table>
+<tr><th>URL</th><th>Component</th><th>Role</th></tr>
+<tr><td><code>/</code></td><td>HomeView</td><td>Landing page (3D hero, sections, events)</td></tr>
+<tr><td><code>/login</code></td><td>AuthView (login mode)</td><td>Login</td></tr>
+<tr><td><code>/register</code></td><td>AuthView (register mode)</td><td>Sign up</td></tr>
+<tr><td><code>/collection</code></td><td>CollectionView</td><td>User's personal pen collection</td></tr>
+<tr><td><code>/market</code></td><td>MarketView</td><td>Peer-to-peer marketplace</td></tr>
+<tr><td><code>/admin</code></td><td>AdminView</td><td>Admin panel (event management)</td></tr>
+</table>
+
+<h3>Router code</h3>
+<pre>import { createRouter, createWebHistory } from 'vue-router';
+import HomeView from './views/HomeView.vue';
+
+export default createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', component: HomeView },
+    { path: '/login', component: AuthView, props: { mode: 'login' } },
+    // ...
+  ]
+});</pre>
+
+<p>We use <code>createWebHistory()</code> to get clean URLs (no <code>#</code>). Routes are declared in a <code>routes</code> array.</p>
+
+<h2>4. Pinia — state management</h2>
+
+<div class="box">
+<strong>Pinia</strong> is the official store library for Vue 3. It lets us <strong>share data between components</strong> without passing props everywhere.
+</div>
+
+<h3>Our 3 stores</h3>
+<table>
+<tr><th>Store</th><th>State</th><th>Actions</th></tr>
+<tr><td><code>auth.js</code></td><td>Logged-in user (user, role)</td><td>login, register, logout, fetchMe</td></tr>
+<tr><td><code>cart.js</code></td><td>Cart (items, total)</td><td>add, remove, clear — stored in localStorage</td></tr>
+<tr><td><code>shop.js</code></td><td>Catalog (pens, boosters, inventory)</td><td>loadCatalog, loadInventory, openBooster</td></tr>
+</table>
+
+<h3>Pinia store structure</h3>
+<pre>export const useAuth = defineStore('auth', {
+  state: () => ({ user: null }),
+  getters: {
+    isLogged: s => !!s.user,
+    isAdmin: s => s.user?.role === 'admin',
+  },
+  actions: {
+    async login(email, password) {
+      this.user = await api('/auth/login', { method: 'POST', body: { email, password } });
+    }
+  }
+});</pre>
+
+<h3>Why we use localStorage for the cart</h3>
+<p>The cart is stored in the browser's <code>localStorage</code> → even if the user refreshes or is not logged in, the cart stays. It's a good UX practice.</p>
+
+<h2>5. Talking to the API (fetch + cookies)</h2>
+
+<h3>The api.js wrapper</h3>
+<pre>export async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    credentials: 'include',   // ← sends the session cookie
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}</pre>
+
+<h3>Key points to explain</h3>
+<ul>
+  <li><code>fetch()</code> is a native browser function, based on <strong>Promises</strong> (async / await)</li>
+  <li><code>credentials: 'include'</code> is <strong>required</strong> to send the session cookie on every request → that's how the API knows who we are</li>
+  <li>The <strong>Vite proxy</strong> redirects every <code>/api/*</code> request from the front (port 5173) to the Node server (port 3000) in dev mode</li>
+</ul>
+
+<h2>6. 3D models (model-viewer)</h2>
+
+<p>We use <code>&lt;model-viewer&gt;</code> (a Web Component by Google) to display the pens in 3D. The models are in <code>.glb</code> format (binary GLTF). The <strong>Draco decoder</strong> compresses the models so they load faster.</p>
+
+<pre>&lt;model-viewer
+  src="/pen-golden-relic.glb"
+  camera-controls
+  auto-rotate
+  exposure="0.75"
+  tone-mapping="aces"&gt;
+&lt;/model-viewer&gt;</pre>
+
+<h2>7. What to say during the oral presentation</h2>
+
+<div class="box">
+<h3>Intro sentence</h3>
+<p>"The frontend is a Single Page Application built with Vue 3 and bundled by Vite. Navigation is handled by Vue Router with 6 routes, and global state (logged-in user, cart, catalog) by Pinia with 3 stores. The frontend talks to the Node.js API through fetch, using session cookies for authentication."</p>
+</div>
+
+<h3>If the teacher asks...</h3>
+<ul>
+  <li><strong>"Why Vue over React?"</strong> → Vue has a simpler syntax (standard HTML templates), it's what we studied in class, and SFCs (<code>.vue</code> files) group template + logic + style together.</li>
+  <li><strong>"Why a SPA?"</strong> → Smooth navigation without full page reloads, better UX, clean separation of frontend and backend.</li>
+  <li><strong>"How is authentication handled on the frontend?"</strong> → The Pinia <code>auth</code> store calls <code>/api/auth/me</code> on startup to fetch the user. Session cookies are sent automatically thanks to <code>credentials: 'include'</code>.</li>
+  <li><strong>"What is a component?"</strong> → A reusable building block (<code>.vue</code>) that contains its template, its logic (script), and its scoped style.</li>
+  <li><strong>"How do two components talk to each other?"</strong> → Through <strong>props</strong> (parent → child), <strong>events</strong> (child → parent via <code>emit</code>), or a <strong>Pinia store</strong> (anywhere).</li>
+</ul>
+
+<h2>8. Technical vocabulary to master</h2>
+<table>
+<tr><th>Term</th><th>Short explanation</th></tr>
+<tr><td>SPA</td><td>Single Page Application — only one HTML page, JS swaps the content</td></tr>
+<tr><td>SFC</td><td>Single File Component — a <code>.vue</code> file</td></tr>
+<tr><td>Props</td><td>Data passed from parent to child</td></tr>
+<tr><td>Emit</td><td>Event sent from a child back to its parent</td></tr>
+<tr><td>Slot</td><td>Placeholder inside a component for inserting custom content</td></tr>
+<tr><td>Reactivity</td><td>Automatic UI update when data changes</td></tr>
+<tr><td>Virtual DOM</td><td>JS representation of the DOM — Vue compares and only updates what changed</td></tr>
+<tr><td>Composition API</td><td>New Vue 3 API with <code>ref</code>, <code>computed</code>, <code>setup</code></td></tr>
+<tr><td>Bundler</td><td>Tool that packages the code (Vite in our case)</td></tr>
+<tr><td>Hot reload</td><td>Automatic refresh in dev mode as soon as a file is saved</td></tr>
+</table>
+
+</body>
+</html>

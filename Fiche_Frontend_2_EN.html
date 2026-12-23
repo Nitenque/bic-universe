@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Frontend study sheet 2 — How it works (EN)</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; max-width: 920px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; line-height: 1.6; }
+  h1 { color: #5E3FD1; border-bottom: 3px solid #5E3FD1; padding-bottom: 8px; }
+  h2 { color: #5E3FD1; margin-top: 34px; border-left: 4px solid #5E3FD1; padding-left: 12px; }
+  h3 { color: #3b2a8c; margin-top: 22px; }
+  h4 { color: #4a3a9c; margin-top: 16px; }
+  code { background: #f0ebfa; padding: 2px 6px; border-radius: 3px; font-size: 0.92em; color: #3b2a8c; }
+  pre { background: #1a1230; color: #e4d9ff; padding: 14px; border-radius: 6px; overflow-x: auto; font-size: 0.88em; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; }
+  th, td { border: 1px solid #d0c5ed; padding: 8px 12px; text-align: left; }
+  th { background: #efe9f8; color: #3b2a8c; }
+  .box { background: #efe9f8; border-left: 4px solid #5E3FD1; padding: 12px 16px; margin: 14px 0; border-radius: 4px; }
+  .step { background: #fafaff; border-left: 4px solid #c74f27; padding: 12px 16px; margin: 10px 0; border-radius: 4px; }
+  .say { background: #fff8dc; border-left: 4px solid #d4a017; padding: 12px 16px; margin: 14px 0; border-radius: 4px; font-style: italic; }
+  .pill { display: inline-block; background: #5E3FD1; color: white; padding: 2px 10px; border-radius: 12px; font-size: 0.85em; margin-right: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Frontend study sheet 2 — How it works</h1>
+<p><strong>Goal:</strong> Explain <strong>how the site actually works</strong>, not just what it does. The teacher wants us to understand the mechanisms. This sheet covers: the app bootstrap, a full API call step by step, and the 3D pen generation workflow.</p>
+
+<h2>1. App bootstrap — the full chain</h2>
+
+<div class="box">
+When we open <code>http://localhost:5173</code>, 5 things happen in a precise order. This is what we need to be able to explain.
+</div>
+
+<h3>Step 1 — <code>index.html</code> (the browser entry point)</h3>
+<pre>&lt;body&gt;
+  &lt;div id="app"&gt;&lt;/div&gt;
+  &lt;script type="module" src="/src/main.js"&gt;&lt;/script&gt;
+&lt;/body&gt;</pre>
+<p>The browser only sees <strong>an empty div</strong> and a script. That's the SPA principle: all the content will be injected into <code>#app</code> by JavaScript.</p>
+
+<h3>Step 2 — <code>main.js</code> (the bootstrap)</h3>
+<pre>import { createApp } from 'vue';
+import { createPinia } from 'pinia';
+import '@google/model-viewer';
+import App from './App.vue';
+import router from './router';
+import './style.css';
+
+createApp(App)
+  .use(createPinia())  // installs Pinia (stores)
+  .use(router)         // installs Vue Router
+  .mount('#app');      // injects into the #app div</pre>
+
+<p>In one sentence: <strong>we create a Vue instance from <code>App.vue</code>, we plug Pinia and the router into it, then we mount it into the div</strong>. From this moment, the site becomes interactive.</p>
+
+<h3>Step 3 — <code>App.vue</code> (the global layout)</h3>
+<pre>&lt;script setup&gt;
+import { onMounted } from 'vue';
+import AppNav from './components/AppNav.vue';
+import AppFooter from './components/AppFooter.vue';
+import CartDrawer from './components/CartDrawer.vue';
+import { useAuth } from './stores/auth';
+
+const auth = useAuth();
+onMounted(() =&gt; auth.fetchMe());   // ← on startup, ask the API who is logged in
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;AppNav /&gt;
+  &lt;main&gt;&lt;RouterView /&gt;&lt;/main&gt;
+  &lt;AppFooter /&gt;
+  &lt;CartDrawer /&gt;
+&lt;/template&gt;</pre>
+
+<div class="box">
+<strong>What to understand:</strong>
+<ul>
+<li><code>&lt;AppNav /&gt;</code> = top navigation bar (always visible)</li>
+<li><code>&lt;RouterView /&gt;</code> = the slot where the router injects the page matching the URL</li>
+<li><code>&lt;AppFooter /&gt;</code> = footer</li>
+<li><code>&lt;CartDrawer /&gt;</code> = cart that slides in from the right</li>
+<li><code>onMounted(() =&gt; auth.fetchMe())</code> = <strong>as soon as the app mounts</strong>, we call <code>/api/auth/me</code> to check if the user has a valid session cookie</li>
+</ul>
+</div>
+
+<h3>Step 4 — The router reads the URL and picks the right component</h3>
+<p>If the URL is <code>/</code>, the router injects <code>HomeView</code>. If it's <code>/login</code>, it injects <code>AuthView</code>. The <code>&lt;RouterView /&gt;</code> placeholder is dynamically replaced based on the URL.</p>
+
+<h3>Step 5 — Data loading</h3>
+<p>Inside <code>HomeView.vue</code> for instance, we call <code>shop.loadCatalog()</code>, which asks the API for the pens and boosters to display.</p>
+
+<div class="say">
+<strong>Sentence to use during the oral presentation:</strong><br>
+"When the user opens the site, the browser loads index.html which runs main.js. That creates the Vue instance, plugs in Pinia and the router, then mounts App.vue into the #app div. App.vue renders the layout (nav, page, footer) and calls fetchMe() to retrieve the logged-in user through the session cookie. Finally, the RouterView displays the page matching the URL."
+</div>
+
+<h2>2. A full API call, step by step</h2>
+
+<p>Let's take the simplest example: the user <strong>logs in</strong> on the login page.</p>
+
+<h3>🔵 On the Frontend (Vue)</h3>
+
+<h4>Step 1 — The user clicks "Log in"</h4>
+<pre>&lt;!-- AuthView.vue --&gt;
+&lt;form @submit.prevent="handleLogin"&gt;
+  &lt;input v-model="email" type="email" /&gt;
+  &lt;input v-model="password" type="password" /&gt;
+  &lt;button type="submit"&gt;Log in&lt;/button&gt;
+&lt;/form&gt;</pre>
+<p><code>v-model</code> binds the fields to the <code>email</code> and <code>password</code> variables. <code>@submit.prevent</code> prevents the full page reload and calls <code>handleLogin</code> instead.</p>
+
+<h4>Step 2 — <code>handleLogin</code> calls the Pinia store</h4>
+<pre>const auth = useAuth();
+async function handleLogin() {
+  await auth.login(email.value, password.value);
+  router.push('/');  // redirect to home
+}</pre>
+
+<h4>Step 3 — The store calls the <code>api()</code> wrapper</h4>
+<pre>// stores/auth.js
+async login(email, password) {
+  this.user = await api('/auth/login', {
+    method: 'POST',
+    body: { email, password }
+  });
+}</pre>
+
+<h4>Step 4 — <code>api.js</code> fires the actual HTTP request</h4>
+<pre>// src/api.js
+export async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    credentials: 'include',   // ← sends cookies
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}</pre>
+
+<div class="step">
+<strong>What travels on the network:</strong>
+<pre>POST /api/auth/login HTTP/1.1
+Content-Type: application/json
+
+{ "email": "quentin@mail.com", "password": "secret123" }</pre>
+</div>
+
+<h3>🟠 On the Backend (Node / Express)</h3>
+
+<h4>Step 5 — The Vite proxy forwards the request to Node</h4>
+<p>The proxy configured in <code>vite.config.js</code> rewrites <code>http://localhost:5173/api/auth/login</code> to <code>http://localhost:3000/api/auth/login</code>.</p>
+
+<h4>Step 6 — Express receives the request</h4>
+<pre>// server.js
+app.use('/api/auth', require('./routes/auth'));
+
+// routes/auth.js
+router.post('/login', async (req, res, next) =&gt; {
+  const { email, password } = req.body;
+  const [rows] = await db.query(
+    'SELECT id_user, password_hash FROM users WHERE email = ?', [email]);
+  const user = rows[0];
+  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    return res.status(401).json({ error: 'Wrong email or password' });
+  }
+  req.session.userId = user.id_user;  // creates the session
+  res.json(await getPublicUser(user.id_user));
+});</pre>
+
+<h4>Step 7 — Node queries MySQL</h4>
+<p>The SQL query <code>SELECT ... FROM users WHERE email = ?</code> uses a <strong>prepared statement</strong> (<code>?</code>) to prevent SQL injection. MySQL returns the matching user.</p>
+
+<h4>Step 8 — Password check with bcrypt</h4>
+<p><code>bcrypt.compare()</code> hashes the entered password and compares it to the stored hash. If they match → login OK.</p>
+
+<h4>Step 9 — Session creation + sending the cookie</h4>
+<p>Express attaches a <strong>session cookie</strong> (<code>bic.sid</code>) to the response. The browser stores it automatically and sends it back on every following request.</p>
+
+<h3>🔵 Back on the Frontend</h3>
+
+<h4>Step 10 — The store receives the user and updates state</h4>
+<pre>// the Promise resolves with the user data
+this.user = { id: 7, email: 'quentin@mail.com', role: 'client', balance: 50 };</pre>
+
+<h4>Step 11 — Vue detects the change and refreshes the UI</h4>
+<p>Thanks to Pinia's <strong>reactivity</strong>, as soon as <code>user</code> changes:</p>
+<ul>
+  <li>The "Log in" button in the nav becomes "Logout"</li>
+  <li>The balance is displayed</li>
+  <li>The page redirects to <code>/</code></li>
+</ul>
+
+<div class="say">
+<strong>Sentence to use during the oral presentation:</strong><br>
+"When the user clicks 'Log in', the form sends email and password to the auth store. The store calls api() which fires a fetch POST to /api/auth/login with credentials:'include'. The Vite proxy forwards the request to Node on port 3000. Express queries MySQL with a prepared statement, checks the password with bcrypt.compare, and creates a session. The bic.sid cookie is sent back to the browser. The store receives the user, Pinia updates the state, and Vue automatically refreshes the UI thanks to reactivity."
+</div>
+
+<h2>3. The <code>tools/</code> folder — 3D generation scripts</h2>
+
+<h3>Why this folder exists</h3>
+<p>We only had <strong>one pen model</strong> at the start (<code>pen.glb</code>) but we wanted <strong>8 different variants</strong> (Cristal Blue, Black, Red, Frost, Midnight Gold, Aurora Holo, Golden Relic...) so the shop would have real choice. Making 8 models by hand in Blender would have taken hours.</p>
+
+<div class="box">
+<strong>Solution:</strong> we wrote 3 Python scripts that automatically generate all variants from the base model. That's what's inside <code>tools/</code>.
+</div>
+
+<h3>The 3 scripts</h3>
+
+<table>
+<tr><th>Script</th><th>Role</th><th>Tech</th></tr>
+<tr><td><code>make_variants.py</code></td><td>Changes <strong>colors and finishes</strong> (blue, red, black, frost, gold...) by editing the glTF materials</td><td>pygltflib</td></tr>
+<tr><td><code>ornaments.py</code></td><td>Adds <strong>animated 3D ornaments</strong> (halo, stars, wings...) on the rare pens</td><td>Blender (bpy)</td></tr>
+<tr><td><code>merge_anims.py</code></td><td>Merges multiple animations into <strong>a single loop</strong> (model-viewer only plays one at a time)</td><td>pygltflib</td></tr>
+</table>
+
+<h3>The full pipeline</h3>
+<pre>1. pen.glb  (base model, uncompressed)
+       ↓
+2. make_variants.py pen.glb out/
+       → generates pen-cristal-blue.glb, pen-frost.glb, pen-midnight-gold.glb, etc.
+       ↓
+3. ornaments.py relic pen-golden-relic.glb orn/pen-golden-relic.glb
+       → adds ornaments + animation on Epic and Legendary pens
+       ↓
+4. merge_anims.py orn/x.glb orn/x.glb
+       → merges all animations into a single loop
+       ↓
+5. gltf-transform optimize ... --compress draco --texture-size 512
+       → compresses so the file is light to load
+       ↓
+6. frontend/public/pen-golden-relic.glb (final file)</pre>
+
+<h3>Where does Blender fit in?</h3>
+
+<div class="box">
+<strong>What to say out loud:</strong> "At the beginning, we wanted to model every pen by hand in <strong>Blender</strong>, which is the reference open-source 3D software. But it took way too long and we would have had to redo everything for each new variant. So we wrote <strong>Python</strong> scripts that use the Blender API (<code>bpy</code>) to generate the variants automatically from a single model. For color changes, we use <strong>pygltflib</strong>, which manipulates the glTF format directly without needing Blender."
+</div>
+
+<h3>Why the <code>.glb</code> format?</h3>
+<ul>
+  <li><strong>glTF</strong> = the official web standard for 3D (like JPEG for images)</li>
+  <li><strong>.glb</strong> = binary version of glTF, packaged in one file (vs multiple files for .gltf)</li>
+  <li><strong>Draco</strong> = Google compression that reduces glTF file size by 90%</li>
+  <li><strong>model-viewer</strong> (the web component we use) reads glb with Draco natively</li>
+</ul>
+
+<h2>4. Summary — the 3 key messages to pass on</h2>
+
+<div class="step">
+<strong>Message 1 — The bootstrap</strong><br>
+The site is a Vue 3 SPA. index.html → main.js → App.vue. On mount, we ask the API who is logged in thanks to the session cookie.
+</div>
+
+<div class="step">
+<strong>Message 2 — The API call</strong><br>
+Every user action calls a Pinia store action, which calls the api() wrapper, which fires a fetch with credentials:'include'. The Vite proxy forwards to Node, which queries MySQL with a prepared statement and returns JSON. Vue updates the UI automatically.
+</div>
+
+<div class="step">
+<strong>Message 3 — The 3D pens</strong><br>
+We only modeled a single pen. All the variants are generated automatically by 3 Python scripts (<code>make_variants.py</code>, <code>ornaments.py</code>, <code>merge_anims.py</code>) using the Blender API and pygltflib. The final .glb files are compressed with Draco to stay light on the client side.
+</div>
+
+<h2>5. Vocabulary specific to this sheet</h2>
+<table>
+<tr><th>Term</th><th>Explanation</th></tr>
+<tr><td><strong>Bootstrap</strong></td><td>The code that starts the application (main.js)</td></tr>
+<tr><td><strong>Mount</strong></td><td>Inject the app into the DOM (<code>mount('#app')</code>)</td></tr>
+<tr><td><strong>Lifecycle hook</strong></td><td>A function called at a specific moment of the component life (<code>onMounted</code>, <code>onUnmounted</code>)</td></tr>
+<tr><td><strong>Session cookie</strong></td><td>Cookie sent by the server to identify a logged-in user</td></tr>
+<tr><td><strong>Proxy</strong></td><td>Request redirection from one server to another (Vite forwards /api to Node)</td></tr>
+<tr><td><strong>CORS</strong></td><td>Cross-Origin Resource Sharing — browser rules for requests to another domain</td></tr>
+<tr><td><strong>Prepared statement</strong></td><td>SQL query with <code>?</code> placeholders that prevents injection</td></tr>
+<tr><td><strong>JSON</strong></td><td>Standard data format for web APIs</td></tr>
+<tr><td><strong>REST</strong></td><td>API style based on HTTP (GET, POST, PUT, DELETE on resources)</td></tr>
+<tr><td><strong>glTF / .glb</strong></td><td>Standard 3D web format</td></tr>
+<tr><td><strong>Draco</strong></td><td>3D geometry compression algorithm</td></tr>
+<tr><td><strong>Blender / bpy</strong></td><td>Open-source 3D software and its Python API</td></tr>
+</table>
+
+</body>
+</html>
